@@ -1,11 +1,13 @@
 <table class="blank_node">
-  {% for predicate, objects in blank_node.items %}
+  <caption>
+    {% include "jvmg/object_link.html" with object=blank_node.info %}
+  </caption>
+  {% for row in blank_node.rows %}
   <tr>
-    <td>{% include "jvmg/object_link.html" with object=predicate %}</td>
-    {% for object in objects %}
+    <td>{% include "jvmg/object_link.html" with object=row.predicate %}</td>
+    {% for object in row.objects %}
     <td>{% include "jvmg/object_link.html" with object=object %}</td>
     {% endfor %}
   </tr>
   {% endfor %}
 </table>
-

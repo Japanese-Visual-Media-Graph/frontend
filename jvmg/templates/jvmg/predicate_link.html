@@ -1,15 +1,15 @@
 {% if predicate.is_back_link %}
-is <a href="{{predicate.info.uri}}">
+is {% if predicate.info.uri %}<a href="{{predicate.info.uri}}">{% endif %}
   {% for item in predicate.info.labels %}
     {% include "jvmg/span.html" with item=item %}
   {% endfor %}
-</a> of
+{% if predicate.info.uri %}</a>{% endif %} of
 {% else %}
-<a href="{{predicate.info.uri}}">
+{% if predicate.info.uri %}<a href="{{predicate.info.uri}}">{% endif %}
   {% for item in predicate.info.labels %}
   {% include "jvmg/span.html" with item=item %}
   {% endfor %}
-</a>
+{% if predicate.info.uri %}</a>{% endif %}
 {% endif %}
 
 {% if predicate.num_objects > 7 %}

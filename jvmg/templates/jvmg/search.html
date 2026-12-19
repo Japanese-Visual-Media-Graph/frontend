@@ -3,201 +3,209 @@
 
 
 <html lang="en" class="search">
-  <head>
-    <link rel="stylesheet" type="text/css" href="{% static 'jvmg/styles.css' %}">
-    <script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>
 
-    <!-- <meta charset="UTF-8"> -->
-    <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0"> -->
+<head>
+    <link rel="stylesheet" type="text/css" href="{% static 'jvmg/styles.css' %}">
+
     <title>JVMG-Search</title>
-  </head>
-  <body>
+</head>
+
+<body>
+    {% include "jvmg/nav.html" %}
     <h1 class="search">JVMG-Search</h1>
-    <nav>
-      <a href="#" class=switch-mode>
-        <span class=text-for-light>Light Mode</span>
-        <span class=text-for-dark>Dark Mode</span>
-      </a>
-    </nav>
     <form action="{% url 'search' %}" method="GET">
-      <div class="searchfield">
-        <input type="search" name="search" value="{{search}}"/>
-        <button class="button" name="btn" value="search">search</button>
-        <button class="button" name="btn" value="phrase">match phrase</button>
-      </div>
-      <div class="fieldsets">
-        {% for facet_name, facet in aggs.items %}
-        <fieldset name={{facet_name}}>
-          <legend>{{facet_name}}</legend>
-          {% for bucket in facet.buckets %}
-          {% if bucket.key in checked %}
-          <input type="checkbox" name="{{facet_name}}" id="{{bucket.key}}" value="{{bucket.key}}" checked>
-          {% else %}
-          <input type="checkbox" name="{{facet_name}}" id="{{bucket.key}}" value="{{bucket.key}}">
-          {% endif %}
-          <label for="{{bucket.key}}">
-            <span>{{bucket.key}}</span> <span>({{bucket.doc_count}})</span></label><br>
-          {% endfor %}
-        </fieldset>
-        {% endfor %}
-      </div>
+        <div class="search-container">
+            <input type="search" name="search" value="{{search}}" />
+            <button class="button" value="search">search</button>
+            <button class="button" value="csv">result as CSV</button>
+        </div>
+        {% if total %}
+
+        <ul class="facets">
+            {% for facet_parent in facets %}
+            <li>
+                <label><input type="checkbox" class="parent" name="{{facet_parent.uri}}">{{facet_parent.label}}
+                    ({{facet_parent.count}})</label>
+                <ul>
+                    {% for facet_child in facet_parent.entries.values %}
+                    {% if facet_child.checked %}
+                    <li><label><input type="checkbox" class="child" name="{{facet_child.uri}}"
+                                checked>{{facet_child.label}} ({{facet_child.count}})</label></li>
+                    {% else %}
+                    <li><label><input type="checkbox" class="child" name="{{facet_child.uri}}">{{facet_child.label}}
+                            ({{facet_child.count}})</label></li>
+                    {% endif %}
+                    {% endfor %}
+                </ul>
+            </li>
+            {% endfor %}
+        </ul>
+
+        {% endif %}
     </form>
+    {% if total %}
+    <h3>Results: {{total}}</h3>
     <div class="search" name="searchResults"></div>
-  </body>
+    <table>
+        <tr>
+            <th>Label</th>
+            <th>Type</th>
+            <th>Graph</th>
+        </tr>
+        {% for hit in hits %}
+        <tr>
+            <td>
+                <ul>
+                    {% for item in hit.labels %}
+                    <li>{% if hit.uri %}<a href="{{hit.uri.0}}">{% endif %}
+                    {{item}}
+                    {% if hit.uri %}</a>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </td>
+
+            <td>
+                <ul>
+                    {% for item in hit.types %}
+                    <li>{{item}}</li>
+                    {% endfor %}
+                </ul>
+            </td>
+            <td>
+                <ul>
+                    {% for item in hit.graphs %}
+                    <li>{{item}}</li>
+                    {% endfor %}
+                </ul>
+            </td>
+        </tr>
+
+
+        {% endfor %}
+    </table>
+    {% else %}
+    Nothing found!
+    {% endif %}
+    {% include "jvmg/footer.html" %}
+</body>
+
 </html>
+<script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>
 
 <script>
-  let currentPage = 0
-  let search_type = "{{search_type}}"
+    function handle_click(event) {
+        // check if parent or child checkbox was clicked
+        if (event.target.matches("input[type='checkbox']") && event.target.classList.contains("child")) {
+            handle_child_checkbox(event.target)
+            let facets = get_facet_data()
+            send_request(facets, false)
+        }
 
-  let form = document.querySelector("form")
-  form.addEventListener("change", event => {
-    if (event.target.type == "checkbox"){
-      deleteSearchResults()
-      currentPage = 0
-      loadNewResults()
-    }
-  })
+        if (event.target.matches("input[type='checkbox']") && event.target.classList.contains("parent")) {
+            handle_parent_checkbox(event.target)
+            let facets = get_facet_data()
+            send_request(facets, false)
+        }
 
-  function deleteSearchResults(){
-    const tables = document.querySelectorAll('div[name="searchResults"] table');
-    if (tables) {
-      for (table of tables){
-        table.remove()
-      }
-    }
-  }
-
-  function createTablesForObjects(dataList) {
-    const container = document.querySelector('div[name="searchResults"]')
-
-    for (const item of dataList) {
-      const table = document.createElement('table');
-      const tbody = document.createElement('tbody');
-
-      // Create a row for each key-value pair
-      for (const [key, value] of Object.entries(item)) {
-        const row = document.createElement('tr');
-
-        // First column (keys)
-        const keyCell = document.createElement('td');
-        keyCell.textContent = key;
-        row.appendChild(keyCell);
-
-        // Second column (values)
-        const valueCell = document.createElement('td');
-        if(key == "uri"){  // special case for uri, to create a link
-          const a = document.createElement("a")
-          a.href = value
-          a.textContent = value
-          valueCell.appendChild(a)
-        } else {
-          if (Array.isArray(value)) {
-            // If the value is a list, create an unordered list
-            const ul = document.createElement('ul');
-            for (const listItem of value) {
-              const li = document.createElement('li');
-              li.innerHTML = listItem;
-              ul.appendChild(li);
+        if (event.target.matches("button")) {
+            if (event.target.value == "search") {
+                event.preventDefault()
+                send_request({}, false)
             }
-            valueCell.appendChild(ul);
-          } else {
-            // Otherwise, display the value directly
-            valueCell.innerHTML = value;
-          }
+            if (event.target.value == "csv") {
+                let facets = get_facet_data()
+                event.preventDefault()
+                send_request(facets, true)
+            }
         }
-
-        row.appendChild(valueCell);
-
-        tbody.appendChild(row);
-      }
-
-      table.appendChild(tbody);
-      container.appendChild(table);
     }
 
-    return container;
-  }
+    function handle_child_checkbox(child_checkbox) {
+        // updates child_checkbox's parent if clicked on or document is loaded
+        let parent_ul = child_checkbox.closest("ul")
+        let num_checked = parent_ul.querySelectorAll("input.child:checked").length / parent_ul.querySelectorAll("input.child").length
+        let parent_checkbox = parent_ul.closest("li").querySelector("input")
 
-  function updateCheckboxCounters(facets){
-    for (fieldset of document.querySelectorAll('fieldset')){
-      for (label of fieldset.querySelectorAll('label')){
-        const spans = label.querySelectorAll('span')
-        if (spans[0].textContent in facets[fieldset.name]) {
-          const counter = facets[fieldset.name][spans[0].textContent]
-          spans[1].textContent = `(${counter})`
+        if (num_checked == 0) {
+            parent_checkbox.checked = false
+            parent_checkbox.indeterminate = false
+        } else if (num_checked == 1) {
+            parent_checkbox.checked = true
+            parent_checkbox.indeterminate = false
         } else {
-          spans[1].textContent = ""
+            parent_checkbox.checked = false
+            parent_checkbox.indeterminate = true
         }
-      }
-    }
-  }
-
-  function getCheckedCheckboxesAndSearchFields() {
-    const checkboxes = document.querySelectorAll('input[type="checkbox"]:checked')
-
-    const obj = {}
-    for (const checkbox of checkboxes) {
-      if (obj[checkbox.name]) {
-        obj[checkbox.name].push(checkbox.value)
-      } else {
-        obj[checkbox.name] = [checkbox.value]
-      }
     }
 
-    const searchField = document.querySelector('input[type="search"]')
-
-    return {search: searchField.value, checkboxes: obj}
-  }
-
-  function sendJSON(json) {
-    const url = "/applications/get_search_page"
-
-    const options = {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(json)
-    }
-
-    fetch(url, options)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Network response was not ok')
+    function handle_parent_checkbox(parent_checkbox) {
+        // updates all children of parent_checkbox if clicked
+        let children = parent_checkbox.closest("li").querySelectorAll("input.child")
+        if (parent_checkbox.checked == true) {
+            for (child of children) {
+                child.checked = true
+            }
+        } else if (parent_checkbox.checked == false) {
+            for (child of children) {
+                child.checked = false
+            }
         }
-        return response.json()
-      })
-      .then((data) => {
-        const table = createTablesForObjects(data["hits"])
-        document.querySelector("body").appendChild(table)
-        updateCheckboxCounters(data["facets"])
-      })
-      .catch((error) => {
-        console.error('There was a problem with the fetch operation:', error)
-      })
-  }
-
-  function loadNewResults() {
-    params = getCheckedCheckboxesAndSearchFields()
-    params["page"] = currentPage
-    params["search_type"] = search_type
-    console.log(params)
-    sendJSON(params)
-    currentPage += 1
-  }
-
-  function checkForPageEnd() {
-    const endOfPage = window.innerHeight*1.5 + window.pageYOffset >= document.body.offsetHeight
-
-    if (endOfPage) {
-      loadNewResults()
     }
-    window.addEventListener("scroll", checkForPageEnd, {passive: true, once: true})
-  }
 
-  window.addEventListener("scroll", checkForPageEnd, {passive: true, once: true})
-  loadNewResults()
+    function get_facet_data() {
+        let facets = {}
+        let parents = document.querySelectorAll("input.parent")
+        for (parent of parents) {
+            let children = parent.closest("li").querySelectorAll("input.child:checked")
+            if (children.length > 0) {
+                facets[parent.name] = []
+                for (child of children) {
+                    facets[parent.name].push(child.name)
+                }
+            }
+        }
+        return facets
+    }
 
+    function send_request(facets, as_csv) {
+        facets["search"] = document.querySelector("form input[type='search']").value
+
+        if (as_csv) {
+            fetch("/applications/search_csv", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(facets)
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Search CSV export failed: ${response.status}`)
+                    }
+                    return response.text()
+                })
+                .then(text => {
+                    const blob = new Blob([text], { type: "text/plain" })
+                    const link = document.createElement("a")
+                    link.href = URL.createObjectURL(blob)
+                    link.download = "search.csv"
+                    link.click()
+                    URL.revokeObjectURL(link.href)
+                })
+                .catch(error => {
+                    console.error("Error:", error)
+                })
+        } else {
+            search_params = new URLSearchParams(facets).toString()
+            location.search = search_params
+        }
+    }
+
+    document.addEventListener("click", handle_click)
+    addEventListener("DOMContentLoaded", event => {
+        for (li of document.querySelectorAll("form>ul>li")) {
+            let first_child = li.querySelector("input.child")
+            handle_child_checkbox(first_child)
+        }
+    });
 </script>

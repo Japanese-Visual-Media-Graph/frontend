@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+{% load static %}
+<link rel="stylesheet" href="{% static 'jvmg/styles.css' %}">
+<title>Attribute comparison</title>
+{% include "jvmg/nav.html" %}
+<body>
+  <h1>Attribute comparison</h1>
+  <form class="crosstab-controls" method="get">
+    <input type="hidden" name="uri" value="{{ resource_label }}">
+    <label>Compare <select name="direction" onchange="this.form.elements.row_property.value=''; this.form.elements.column_property.value=''; this.form.submit()"><option value="incoming" {% if direction == "incoming" %}selected{% endif %}>entities pointing to this resource</option><option value="outgoing" {% if direction == "outgoing" %}selected{% endif %}>entities linked from this resource</option></select></label>
+    <label>Rows <select name="row_property">{% for property in properties %}<option value="{{ property.uri }}" {% if property.uri == row_uri %}selected{% endif %}>{{ property.label }}</option>{% endfor %}</select></label>
+    <label>Columns <select name="column_property">{% for property in properties %}<option value="{{ property.uri }}" {% if property.uri == column_uri %}selected{% endif %}>{{ property.label }}</option>{% endfor %}</select></label>
+    <button type="submit">Compare</button>
+  </form>
+  <div class="crosstab-table-wrapper" tabindex="0">
+    <table class="crosstab-table">
+      <caption>Attribute combinations for the selected related entities.</caption>
+      <thead><tr><th scope="col">Row value</th>{% for column in columns %}<th scope="col">{{ column.label }}</th>{% endfor %}<th scope="col">Total</th></tr></thead>
+      <tbody>{% for row in rows %}<tr><th scope="row">{{ row.label }}</th>{% for value in row.cell_values %}<td>{{ value }}</td>{% endfor %}<td>{{ row.total }}</td></tr>{% empty %}<tr><td colspan="100">No matching entities.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</body>
+<script src="{% static 'jvmg/scripts.js' %}"></script>

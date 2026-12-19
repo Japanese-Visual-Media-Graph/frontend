@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html>
+<head>
+   <meta charset="UTF-8">
+   <title>Sparql Builder</title>
+   <link href="{% static 'vendor/choices/styles/choices.min.css' %}" rel="stylesheet">
+   <script src="{% static 'vendor/choices/scripts/choices.min.js' %}"></script>
+   <script src="{% static 'vendor/cytoscape/cytoscape.min.js' %}"></script>
+   <link href="/static/jvmg/cytoscape-context-menus.css" rel="stylesheet" type="text/css" />
+   <script src="/static/jvmg/cytoscape-context-menus.js"></script>
+   <script type="module" src="/static/jvmg/sparql_builder_graph.js"></script>
+   <style>
+      .container {
+         transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+         display: grid;
+         grid-template-columns: 10% 60% 30%;
+         grid-template-rows: 100%;
+         margin-top: 1em;
+         grid-template-rows: auto;
+         grid-template-areas: 
+         "queries cy info"
+         "results results results"
+         "footer footer footer";
+      }
+
+      .footer {
+         grid-area: footer;
+      }
+
+      #queries{
+         grid-area: queries;
+      }
+
+      .info{
+         grid-area: info;
+      }
+
+      body.light-theme .container{
+         border: 1px solid #ccc; /* Light border */
+      }
+
+      body.dark-theme .container{
+         border: 1px solid #555; /* Dark border */
+      }
+
+      .results {
+         grid-column: span 3;
+         grid-area: results;
+      }
+
+      .cy{
+         transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+         height: 70vh;
+         grid-area: cy;
+      }
+
+      body.light-theme .cy{
+         background-color: #fff;
+      }
+
+      body.dark-theme .cy{
+         background-color: #333;
+      }
+
+      /* Style the context menu container */
+      .cytoscape-context-menu {
+         background: #cccccc;
+         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+         /* padding: 5px; */
+         font-family: Arial, sans-serif;
+         font-size: 18px;
+      }
+
+      /* Style each menu item */
+      .cytoscape-context-menu-item {
+         cursor: pointer;
+         font-size: 16px;
+         transition: background 0.1s;
+      }
+
+
+      body.light-theme .cytoscape-context-menu-item {
+         color: #000; /* Light text */
+      }
+
+      body.dark-theme .cytoscape-context-menu-item {
+         color: #ecf0f1; /* Light text */
+      }
+
+      /* Hover effect for menu items */
+      .cytoscape-context-menu-item:hover {
+         background: #aaa;
+      }
+
+      /* Separator between items */
+      .cytoscape-context-menu-item:not(:last-child) {
+         border-bottom: 1px solid #7f8c8d;
+      }
+
+      /* Highlight selected item */
+      .cytoscape-context-menu-item.selected {
+         background: #e74c3c; /* Red */
+         font-weight: bold;
+      }
+
+      div.load  {
+        width: 48px;
+        height: 48px;
+        border: 4px solid rgba(0, 0, 0, 0.1);
+        border-left-color: #09f;
+        border-radius: 50%;
+        display: inline-block;
+        box-sizing: border-box;
+        animation: rotation 1s linear infinite;
+      }
+
+      @keyframes rotation {
+        0% {
+            transform: rotate(0deg);
+        }
+        100% {
+            transform: rotate(360deg);
+        }
+      } 
+
+      div.tableload {
+        display: block;
+        position: relative;
+        height: 12px;
+        width: 100%;
+        border: 4px solid rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      div.tableload::after {
+        content: '';
+        width: 40%;
+        height: 100%;
+        background: #09f;
+        position: absolute;
+        top: 0;
+        left: 0;
+        box-sizing: border-box;
+        animation: animloader 2s linear infinite;
+      }
+      
+      @keyframes animloader {
+        0% {
+          left: 0;
+          transform: translateX(-100%);
+        }
+        100% {
+          left: 100%;
+          transform: translateX(0%);
+        }
+      }
+   </style>
+   <link rel="stylesheet" type="text/css" href="{% static 'jvmg/styles.css' %}">
+</head>
+
+<body>
+   {% include "jvmg/nav.html" %}
+   <div class="container">
+      <div id="queries" class="queries"></div>
+      <div id="cy" class="cy"></div>
+      <div class="info"></div>
+      <div id="results" class="results"></div>
+   </div>
+   {% include "jvmg/footer.html" %}
+
+</body>
+</html>
+<script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>

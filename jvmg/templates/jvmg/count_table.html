@@ -2,31 +2,25 @@
 {% load static %}
 
 <link rel="stylesheet" type="text/css" href="{% static 'jvmg/styles.css' %}">
-<script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>
 
-<html lang="en">
+<html lang="en">  
   <head>
     <!-- <meta charset="UTF-8"> -->
     <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0"> -->
     <title>{{resource_label}}</title>
   </head>
+  {% include "jvmg/nav.html" %}
   <body>
     <h1>{{resource_label}}</h1>
-    <nav>
-      <a href="#" class=switch-mode>
-        <span class=text-for-light>Light Mode</span>
-        <span class=text-for-dark>Dark Mode</span>
-      </a>
-    </nav>
     <table>
       <tr><th>Property</th><th>Value</th><th>Count</th></tr>
       {% for item in table %}
       <tr>
         <td>
-          <a href="{{ item.property }}">{{item.property_label}}</a>
+          {% if item.property %}<a href="{{ item.property }}">{% endif %}{{item.property_label}}{% if item.property %}</a>{% endif %}
         </td>
         <td>
-          <a href="{{ item.value }}">{{item.value_label}}</a>
+          {% if item.value %}<a href="{{ item.value }}">{% endif %}{{item.value_label}}{% if item.value %}</a>{% endif %}
         </td>
         <td>
           <span>{{item.count}}</span>
@@ -36,3 +30,5 @@
     </table>
   </body>
 </html>
+{% include "jvmg/footer.html" %}
+<script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>

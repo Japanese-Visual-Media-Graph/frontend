@@ -2,7 +2,6 @@
 {% load static %}
 <meta charset="utf-8">
 <link rel="stylesheet" type="text/css" href="{% static 'jvmg/styles.css' %}">
-<script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>
 <script>
  nsfw_graphs = [
    {% for graph in nsfw_graphs %}
@@ -22,3 +21,5 @@
 {% endfor %}
 
 {% include "jvmg/footer.html" %}
+
+<script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>

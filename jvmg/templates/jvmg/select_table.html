@@ -7,7 +7,7 @@
   </tr>
   {% for row in ont_table.data %}
   <tr>
-    <td><a href="{{row.0}}">{{row.1}}</a></td>
+    <td>{% if row.0 %}<a href="{{row.0}}">{% endif %}{{row.1}}{% if row.0 %}</a>{% endif %}</td>
     <td>{{row.2}}</td>
   </tr>
   {% endfor %}

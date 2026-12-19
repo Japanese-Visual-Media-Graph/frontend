@@ -1,13 +1,27 @@
-<nav>
-  <a href="#" class=switch-mode>
-    <span class=text-for-light>Light Mode</span>
-    <span class=text-for-dark>Dark Mode</span>
-  </a>
-  <a href="/applications/search">Search</a>
-  <a href="/applications/crosstab?uri={{resource_uri}}">crosstab</a>
+<header>
+  <div class="navcontainer">
+    <nav>
+      <ul class="menu">
+        <li><a href="/overview">Overview</a></li>
+        <li><a href="/applications/sparql_builder_graph">Sparql builder</a></li>
+        {% if resource_uri %}
+        <li><a href="{% url 'uri_crosstab' %}?uri={{ resource_uri|urlencode:"" }}">crosstab</a></li>
+        {% endif %}
+        <li>
+          <div class="lang_selector dropdown">
+            <a href="#">languages</a>
+            <div></div>
+          </div>
+        </li>
+      </ul>
+    </nav>
+    <div class="search-container">
+      <form id="search-form" action="/applications/search" method="get">
+        <input type="text" id="search" name="search" placeholder="Search...">
+        <button type="submit">Search</button>
+      </form>
+    </div>
 
-  <div class="lang_selector dropdown">
-    <a href="#">languages</a>
-    <div></div>
+    <button id="theme-toggle" class="toggle-button">🌙</button>
   </div>
-</nav>
+</header>

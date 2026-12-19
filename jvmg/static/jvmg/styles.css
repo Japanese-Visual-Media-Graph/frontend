@@ -1,20 +1,27 @@
-html { font-family: sans-serif; background: hsl(0, 0%, 95%); color: hsl(0, 0%, 10%);
-  margin: 0; padding: 25px 50px; }
-body { background: white; box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-  margin: 0; padding: 20px; position: relative; }
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: sans-serif;
+    background: white; 
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    margin: 0; 
+    padding: clamp(0.75rem, 2vw, 1.25rem);
+    position: relative; 
+    transition: background-color 0.3s, color 0.3s;
+}
+
 
 h1 { font-size: 35px; margin: 0; padding: 10px 0 20px 10px; text-align: center; }
-a { color: hsl(210, 60%, 50%); text-decoration: none; }
-a:hover, a:focus, a:active { color: hsl(210, 60%, 25%); text-decoration: underline; }
+a { color: hsl(210, 60%, 40%); text-decoration: none; }
+a:hover { color: hsl(210, 60%, 25%); text-decoration: underline; }
 
-table { border-spacing: 0; box-sizing: border-box; width: 100%;  }
-table th { text-align: left; padding: 10px; }
-table td { vertical-align: top; padding: 10px; }
-table td ul { margin: 0; padding: 0; list-style: outside; }
-table td ul > li { margin: 3px 0; break-inside: avoid; }
-table tr:nth-of-type(even) td { background: hsl(0, 0%, 90%); }
-table tr td:nth-of-type(1) { width: 300px; }
-/* table td span { white-space: pre-line; } */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid hsl(210, 75%, 55%);
+    outline-offset: 2px;
+}
+
 h2 { display: flex; }
 h2.graph a { margin-left: 10px; }
 h2 > a.graph_toggle { margin-left: auto; font-size:0.77em; }
@@ -28,9 +35,6 @@ span.info { color: hsl(0, 0%, 26%); font-size: 0.65em; }
 span[lang]::after { content: attr(lang); color: gray; font-size: 0.77em; padding-left: 3px; }
 a[lang]::after { padding-left: 3px; }
 h1 span[lang]::after { content: none; }
-
-nav { position: absolute; top: 0; right: 0; margin: 0; padding: 0.5em 1em; }
-nav a { margin-left: 1em; }
 
 div.footer a { margin-left: auto; }
 div.footer { display: flex; margin: 2em 0 0 0;}
@@ -46,66 +50,646 @@ div.dropdown > div { position: absolute;
 div.graph_selector.dropdown label {white-space: pre; display: block; padding: 0.2em;}
 div.lang_selector.dropdown > div a {white-space: pre; display: block; margin-left: 0; padding: 0.2em; }
 
-div.dropdown:hover > div{ display: block; }
+div.dropdown:hover > div,
+div.dropdown:focus-within > div { display: block; }
 
 html:not(.dark-mode) nav a.switch-mode span.text-for-light { display: none; }
 html.dark-mode nav a.switch-mode span.text-for-dark { display: none; }
 
-html.dark-mode { background: hsl(0, 0%, 16%); color: hsl(0, 0%, 85%); }
+/* html.dark-mode { background: hsl(0, 0%, 16%); color: hsl(0, 0%, 85%); }
 html.dark-mode body { background: hsl(0, 0%, 5%); box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); }
 html.dark-mode a { color: hsl(210, 45%, 60%);  }
 html.dark-mode a:hover, html.dark-mode a:focus, html.dark-mode a:active { color: hsl(210, 100%, 50%); }
 html.dark-mode table tr:nth-of-type(even) td { background: hsl(0, 0%, 16%); }
 html.dark-mode a.graph, html.dark-mode span.count { color: gray; }
 html.dark-mode span.info { color: lightgray; }
-html.dark-mode div.dropdown > div {background: hsl(0, 0%, 16%);}
+html.dark-mode div.dropdown > div {background: hsl(0, 0%, 16%);} */
 hr { border: none; height: 2px; background-color: lightgray; margin-top: 40px; }
 
 table.blank_node { margin: 0.5em 0em 0.5em 0em; border-style: solid; border-color: hsl(210, 60%, 35%); border-width: 1px; }
 
 mark { background-color: #A0FDA3; }
 
-div.search table {
-    border: 2px solid hsl(210, 60%, 35%);
-    border-radius: 5px;
-    margin-top: 10px;
-}
-
-fieldset {
-    border: 2px solid hsl(210, 60%, 35%);
-    border-radius: 5px;
-    width: 50%;
-}
-
-div.fieldsets{
-    display: flex;
-    margin-bottom: 2em;
-}
-
-div.searchfield {
-    display: flex;
-    justify-content: center;
-}
-
-div.searchfield input {
-    width: 400px;
-    height: 40px;
-    font-size: 16px;
-}
-
-h1.search { text-align: center; }
 
 div.overview {
     display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
 }
 
 div.card {
-    margin: 1em;
-    width: 400px;
+    margin: 0;
+    width: min(100%, 500px);
     border: 2px solid hsl(210, 60%, 35%);
     border-radius: 5px;
 }
 
 div.overview h2 {
     justify-content: center;
+    text-align: center;
+}
+
+ul.facets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0;
+}
+
+ul.facets>li {
+    margin: 0;
+    padding: 1em;
+    border: solid hsl(210, 60%, 35%);
+    border-radius: 5px;
+    list-style-type: none;
+    width: min(100%, 400px);
+}
+
+/* Default Light Theme */
+body.light-theme {
+    background-color: #f9f9f9;
+    color: #333;
+}
+
+/* Dark Theme */
+body.dark-theme {
+    background-color: #1a1a1a;
+    color: #f1f1f1;
+}
+
+body.dark-theme a {
+    color: hsl(210, 70%, 70%);
+}
+
+body.dark-theme a:hover {
+    color: hsl(210, 85%, 82%);
+}
+
+/* Header & Navigation Menu */
+header {
+    background-color: #333;
+    color: white;
+    padding: 20px;
+}
+
+.navcontainer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+nav ul {
+    list-style-type: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+nav ul li {
+    margin-right: 0;
+}
+
+nav a {
+    text-decoration: none;
+    padding: 10px 20px;
+    background-color: #444;
+    color: white;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+nav a:hover {
+    background-color: #888;
+}
+
+/* Search Field */
+.search-container {
+    display: flex;
+}
+
+#search-form {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+input {
+    padding: 10px;
+    margin-right: 10px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+select {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: white;
+    color: #333;
+}
+
+/* Dark Mode Input Fields */
+body.dark-theme input {
+    background-color: #333;
+    color: #f1f1f1;
+    border: 1px solid #555;
+}
+
+body.dark-theme select,
+body.dark-theme div.dropdown > div {
+    background-color: #333;
+    color: #f1f1f1;
+    border-color: #555;
+}
+
+body.dark-theme input:focus {
+    outline: none;
+    border-color: #888;
+}
+
+button {
+    padding: 10px 20px;
+    background-color: #444;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    background-color: #888;
+}
+
+
+/* Dark Mode Search Button */
+body.dark-theme  button {
+    background-color: #555;
+}
+
+body.dark-theme button:hover {
+    background-color: #666;
+}
+
+
+/* Toggle Button */
+.toggle-button {
+    background-color: #444;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.toggle-button:hover {
+    background-color: #666;
+}
+
+/* table { border-spacing: 0; box-sizing: border-box; width: 100%;  }
+table th {  }
+table td {  padding: 10px; }
+
+
+table tr:nth-of-type(even) td { background: hsl(0, 0%, 90%); }
+table tr td:nth-of-type(1) { width: 300px; } */
+/* table td span { white-space: pre-line; } */
+
+/* Table Styling */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+table thead {
+    background-color: #333;
+    color: white;
+}
+
+table th, table td {
+    padding: 15px;
+    text-align: left;
+    border: 1px solid #ccc;
+}
+
+table td {
+    vertical-align: top;
+}
+
+/* Alternate Row Colors */
+table tbody tr:nth-child(odd) {
+    background-color: #ffffff; /* Light mode odd rows */
+}
+
+table tbody tr:nth-child(even) {
+    background-color: #f9f9f9; /* Light mode even rows */
+}
+
+/* Dark Mode Table */
+body.dark-theme table thead {
+    background-color: #444;
+}
+
+body.dark-theme table th, body.dark-theme table td {
+    color: #f1f1f1;
+    border: 1px solid #555;
+}
+
+body.dark-theme table tbody tr:nth-child(odd) {
+    background-color: #333; /* Dark mode odd rows */
+}
+
+body.dark-theme table tbody tr:nth-child(even) {
+    background-color: #444; /* Dark mode even rows */
+}
+
+/* Styling for Lists inside Table Cells */
+table td ul {
+    margin: 0;
+    padding: 0;
+    list-style-type: none;
+}
+
+table td ul li {
+  margin-bottom: 5px;
+}
+
+/* Attribute comparison matrix */
+.crosstab-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(12rem, 1fr)) auto;
+    gap: 0.75rem;
+    align-items: end;
+    margin: 1rem 0;
+}
+
+.crosstab-controls label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 600;
+}
+
+.crosstab-controls select {
+    min-width: 0;
+    padding: 0.45rem;
+}
+
+.crosstab-table-wrapper {
+    max-width: 100%;
+    overflow: auto;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.crosstab-table-wrapper:focus {
+    outline: 3px solid hsl(210, 60%, 55%);
+    outline-offset: 2px;
+}
+
+.crosstab-table {
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+}
+
+.crosstab-table th,
+.crosstab-table td {
+    min-width: 5rem;
+    max-width: 16rem;
+    overflow-wrap: anywhere;
+}
+
+.crosstab-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.crosstab-table th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: inherit;
+}
+
+.crosstab-table thead th:first-child {
+    z-index: 3;
+    background: #333;
+}
+
+.crosstab-table td {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.crosstab-table tbody tr:hover td,
+.crosstab-table tbody tr:hover th {
+    background-color: hsl(210, 60%, 94%);
+}
+
+body.dark-theme .crosstab-table-wrapper {
+    border-color: #555;
+}
+
+body.dark-theme .crosstab-table thead th:first-child {
+    background: #444;
+}
+
+body.dark-theme .crosstab-table tbody tr:hover td,
+body.dark-theme .crosstab-table tbody tr:hover th {
+    background-color: hsl(210, 20%, 25%);
+}
+
+@media (max-width: 900px) {
+    .crosstab-controls {
+        grid-template-columns: repeat(2, minmax(12rem, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .crosstab-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .crosstab-controls button {
+        justify-self: start;
+    }
+}
+
+div.search table {
+    border: 2px solid hsl(210, 60%, 35%);
+    border-radius: 5px;
+    margin-top: 10px;
+    
+}
+
+fieldset {
+    border: 2px solid hsl(210, 60%, 35%);
+    border-radius: 5px;
+    width: min(100%, 40rem);
+}
+
+div.fieldsets{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2em;
+}
+
+div.search-container {
+    display: flex;
+    justify-content: center;
+}
+
+div.search-container input {
+    width: min(400px, 100%);
+    min-width: 0;
+    flex: 1 1 12rem;
+    font-size: 16px;
+}
+
+div.search-container button {
+    margin: 5px;
+}
+
+@media (max-width: 760px) {
+    header {
+        padding: 0.75rem;
+    }
+
+    .navcontainer {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    nav a {
+        display: block;
+        padding: 0.6rem 0.75rem;
+    }
+
+    .search-container,
+    div.search-container {
+        justify-content: stretch;
+    }
+
+    div.search-container input {
+        flex: 1;
+    }
+
+    #search-form {
+        width: 100%;
+    }
+
+    table th, table td {
+        padding: 0.65rem;
+    }
+}
+
+h1.search { text-align: center; }
+
+/* Choices.js Custom Select Box */
+.choices {
+    display: inline-block;
+    width: 100%;
+    position: relative;
+}
+
+.choices__inner {
+    background-color: transparent !important;
+    border: 1px solid #ccc !important;
+    padding: 10px;
+    color: #333;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+}
+
+/* Dark Mode Choices.js Select Box */
+body.dark-theme .choices__inner {
+    background-color: #333 !important;
+    color: #f1f1f1 !important;
+    border-color: #555 !important;
+}
+
+body.dark-theme .choices__input {
+    background-color: #333 !important;
+    color: #f1f1f1 !important;
+}
+
+body.dark-theme .choices__button {
+    background-color: #444 !important;
+    color: #f1f1f1 !important;
+}
+
+body.dark-theme .choices__button:hover {
+    background-color: #555 !important;
+}
+
+body.dark-theme .choices__list {
+    background-color: #333 !important;
+    border-color: #555 !important;
+}
+
+/* Light Mode Choices.js Select Box */
+body.light-theme .choices__inner {
+    background-color: #fff !important;
+    color: #333 !important;
+    border-color: #ccc !important;
+}
+
+body.light-theme .choices__input {
+    background-color: #fff !important;
+    color: #333 !important;
+}
+
+body.light-theme .choices__button {
+    background-color: #f1f1f1 !important;
+    color: #333 !important;
+}
+
+body.light-theme .choices__button:hover {
+    background-color: #ddd !important;
+}
+
+body.light-theme .choices__list {
+    background-color: #fff !important;
+    border-color: #ccc !important;
+}
+
+/* Dropdown Hover in Dark Mode */
+body.dark-theme .choices__list .choices__item:hover {
+    background-color: #555 !important; /* Better contrast */
+    color: #fff !important; /* White text on hover */
+}
+
+/* Checkboxes */
+input[type="checkbox"] {
+    transition: background-color 0.3s, border 0.3s, color 0.3s;
+}
+
+/* Dark Mode Checkboxes */
+body.dark-theme input[type="checkbox"] {
+    background-color: #333;
+    border: 1px solid #555;
+    color: #f1f1f1;
+}
+
+body.dark-theme input[type="checkbox"]:checked {
+    background-color: #888;
+    border: 1px solid #888;
+}
+
+body.light-theme input[type="checkbox"] {
+    background-color: #fff;
+    border: 1px solid #ccc;
+}
+
+body.light-theme input[type="checkbox"]:checked {
+    background-color: #4CAF50;
+    border: 1px solid #4CAF50;
+}
+
+/* Choices.js Delete X Button Styling */
+body.dark-theme .choices__item .choices__button {
+    background: none !important;
+    border: none !important;
+    color: #f1f1f1 !important;
+    font-size: 18px; /* Ensure visibility of X */
+    padding: 0 5px;
+    text-align: center;
+}
+
+body.dark-theme .choices__item .choices__button:hover {
+    background-color: #444 !important;
+}
+
+body.light-theme .choices__item .choices__button {
+    background: none !important;
+    border: none !important;
+    color: #333 !important;
+    font-size: 18px; /* Ensure visibility of X */
+    padding: 0 5px;
+    text-align: center;
+}
+
+body.light-theme .choices__item .choices__button:hover {
+    background-color: #ddd !important;
+}
+
+/* Remove unwanted large square around delete button */
+body.dark-theme .choices__item .choices__button:focus,
+body.light-theme .choices__item .choices__button:focus {
+    outline: none;
+    border: none;
+}
+
+/* Fixing the X icon itself */
+body.dark-theme .choices__item .choices__button::before,
+body.light-theme .choices__item .choices__button::before {
+  content: '×'; /* Explicitly add the "X" */
+  font-size: 18px; /* Size of the X */
+  line-height: 18px; /* Ensure it's centered */
+}
+
+
+/* Color Picker (input type="color") */
+input[type="color"] {
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+    width: 80px; /* Set a width for color input */
+    height: 20px; /* Set a height for color input */
+    border: none;
+    padding: 0;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+/* Dark Mode Color Picker */
+body.dark-theme input[type="color"] {
+    background-color: #333 !important; /* Ensure the background is dark */
+    border: 1px solid #555; /* Dark border */
+}
+
+/* Light Mode Color Picker */
+body.light-theme input[type="color"] {
+    background-color: #fff !important; /* White background for light mode */
+    border: 1px solid #ccc; /* Light border */
+}
+
+/* When the color input is focused */
+input[type="color"]:focus {
+    outline: none;
+    border-color: #888; /* Lighter border on focus */
+}
+
+/* Reduce indentation for unordered list */
+ul {
+    padding-left: 0px;  /* Remove the default padding */
+    margin-left: 0px;   /* Remove the default margin */
+}
+
+/* Optionally, reduce the list item indentation further */
+ul li {
+    margin-left: 5px;   /* Remove any margin applied to list items */
+    padding-left: 2px;  /* Remove any padding applied to list items */
+    list-style-type: none;
+}
+
+li.filter{
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+    margin: 0.5em
+}
+
+body.light-theme li.filter {
+    background-color: #fff !important; /* White background for light mode */
+    border: 1px solid #ccc; /* Light border */
+}
+
+body.dark-theme li.filter {
+    background-color: #333 !important; /* Ensure the background is dark */
+    border: 1px solid #555; /* Dark border */
 }

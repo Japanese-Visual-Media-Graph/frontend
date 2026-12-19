@@ -20,7 +20,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-with open('secret_key.txt') as f:
+_secret_key_file = os.environ.get('DJANGO_SECRET_KEY_FILE', os.path.join(BASE_DIR, 'secret_key.txt'))
+with open(_secret_key_file) as f:
     SECRET_KEY = f.read().strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -121,15 +122,29 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 # STATIC_ROOT = '/opt/static/'
+STATICFILES_DIRS = [
+    ("vendor/choices", os.path.join(BASE_DIR, "node_modules", "choices.js", "public", "assets")),
+    ("vendor/cytoscape", os.path.join(BASE_DIR, "node_modules", "cytoscape", "dist")),
+]
 
 # project specific
-SLOW_LOG_THRESHOLD = 1.0 # threshold for slow log: how long (in seconds) a query can take until it is logged into the slow log 
-SPARQL_ENDPOINT = "http://localhost:3030/jvmg/sparql"
+SLOW_LOG_THRESHOLD = 1.0 # threshold for slow log: how long (in seconds) a query can take until it is logged into the slow log
+SPARQL_TIMEOUT = 1500
+SEARCH_MAX_LENGTH = 500
+BUILDER_MAX_REQUEST_BYTES = 1_000_000
+BUILDER_MAX_JSON_DEPTH = 32
+SPARQL_ENDPOINT = os.environ.get("SPARQL_ENDPOINT", "http://localhost:3030/jvmg/sparql")
 DATASET_BASE = "http://mediagraph.link/"
-#WEB_BASE = "http://mediagraph.link/"
-WEB_BASE = "http://127.0.0.1:8003/"
+WEB_BASE = os.environ.get("WEB_BASE", "http://127.0.0.1:8000/")
 LABEL_URIS = ["http://www.w3.org/2000/01/rdf-schema#label"]
 GRAPH_LABEL_URIS = ["http://mediagraph.link/jvmg/ont/shortLabel"]
+ONTOLOGY_GRAPH_URIS = [
+    "http://mediagraph.link/graph/jvmg",
+    "http://mediagraph.link/graph/externalonts",
+]
+ONTOLOGY_LABEL_CACHE_TTL = int(os.environ.get("ONTOLOGY_LABEL_CACHE_TTL", "3600"))
+ONTOLOGY_LABEL_RETRY_INTERVAL = int(os.environ.get("ONTOLOGY_LABEL_RETRY_INTERVAL", "60"))
+
 
 # graphs which should not be displayed by default
 NSFW_GRAPHS = ["http://mediagraph.link/graph/vndb_nsfw"]
@@ -149,29 +164,27 @@ CONSTRUCT {
   ?s label: ?s_label .
   ?p label: ?p_label .
   ?o label: ?o_label .
-
 } where {
   {
     GRAPH ?graph {
-      ?s ?p ?o . filter(?s = <$resource>)
-      OPTIONAL { ?o ?p_blank ?o_blank filter isBlank(?o)
+      ?s ?p ?o . FILTER(?s = <$resource>)
+      OPTIONAL {
+        ?o ?p_blank ?o_blank . FILTER(isBlank(?o))
         OPTIONAL { ?p_blank label: ?p_blank_label }
         OPTIONAL { ?o_blank label: ?o_blank_label }
       }
-
     }
-    OPTIONAL { ?graph graph_label: ?graph_label}
-    OPTIONAL { ?o label: ?o_label}
-    OPTIONAL { ?p label: ?p_label}
+    OPTIONAL { ?s label: ?s_label }
+    OPTIONAL { ?p label: ?p_label }
+    OPTIONAL { ?o label: ?o_label }
   }
   UNION
   {
     GRAPH ?graph {
-      ?s ?p ?o . filter(?o = <$resource>)
-      OPTIONAL { ?graph graph_label: ?graph_label }
+      ?s ?p ?o . FILTER(?o = <$resource>)
+      OPTIONAL { ?s label: ?s_label }
+      OPTIONAL { ?p label: ?p_label }
     }
-    OPTIONAL { ?s label: ?s_label}
-    OPTIONAL { ?p label: ?p_label}
   }
 }
 """
@@ -225,22 +238,25 @@ CONSTRUCT {
 }
 """
 
+RANDOM_SAMPLE_DEFAULT_SIZE = 20
+RANDOM_SAMPLE_MAX_SIZE = 1000
 QUERY_OVERVIEW = """
-PREFIX jvmg: <http://mediagraph.link/jvmg/ont/> 
+PREFIX jvmg: <http://mediagraph.link/jvmg/ont/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
 
-SELECT ?type ?label ?order ?count ?graph ?graph_label WHERE {
+SELECT ?type ?label ?order ?count ?definition ?source ?source_label WHERE {
   ?type jvmg:order ?order .
   ?type jvmg:count ?count .
-  OPTIONAL { 
-    GRAPH ?graph { ?type <http://www.w3.org/2000/01/rdf-schema#label> ?label  }
-    ?graph <http://mediagraph.link/jvmg/ont/shortLabel> ?graph_label 
-  }
+  ?type jvmg:sourceGraph ?source .
+
+  OPTIONAL { ?type <http://www.w3.org/2000/01/rdf-schema#label> ?label } filter(lang(?label) = 'en')
+  OPTIONAL { ?source dc:title ?source_label}
+  OPTIONAL { ?type skos:definition ?definition }
 }
 """
 
-ELASTICSEARCH = "http://localhost:9200"
-SEARCH_INDEX = "default"
-ELASTICSEARCH_PAGE_SIZE = 20
+SEARCH_PAGE_SIZE = 20
 
 LOGGING = {
     'version': 1,

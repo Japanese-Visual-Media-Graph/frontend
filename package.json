@@ -1,0 +1,11 @@
+{
+  "name": "jvmg-frontend-assets",
+  "private": true,
+  "dependencies": {
+    "choices.js": "11.2.3",
+    "cytoscape": "3.34.2"
+  },
+  "scripts": {
+    "test:e2e": "NODE_PATH=\"$CONDA_PREFIX/lib/node_modules\" playwright test -c e2e/playwright.config.js"
+  }
+}

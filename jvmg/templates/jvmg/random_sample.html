@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+{% load static %}
+<meta charset="utf-8">
+<link rel="stylesheet" type="text/css" href="{% static 'jvmg/styles.css' %}">
+
+{% include "jvmg/nav.html" %}
+<h1>Random Sample for {{type}}</h1>
+<div class="random_sample">
+   <table>
+      {% for item in csv_rows %}
+      <tr>
+         <td>{% if item.link %}<a href="{{item.link}}">{% endif %}{{item.label}}{% if item.link %}</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+   </table>
+</div>
+{% include "jvmg/footer.html" %}
+<script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>

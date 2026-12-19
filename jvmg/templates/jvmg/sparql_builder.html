@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+{% load static %}
+
+
+<html lang="en" class="search">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" href="{% static 'jvmg/styles.css' %}">
+<!--     <script rel="javascript" src="{% static 'jvmg/scripts.js' %}"></script>
+ -->    <link href="{% static 'vendor/choices/styles/choices.min.css' %}" rel="stylesheet">
+
+    <!-- <meta charset="UTF-8"> -->
+    <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0"> -->
+    <title>Sparql Query Builder</title>
+    <style>
+      div.load  {
+        width: 48px;
+        height: 48px;
+        border: 4px solid rgba(0, 0, 0, 0.1);
+        border-left-color: #09f;
+        border-radius: 50%;
+        display: inline-block;
+        box-sizing: border-box;
+        animation: rotation 1s linear infinite;
+      }
+
+      @keyframes rotation {
+        0% {
+            transform: rotate(0deg);
+        }
+        100% {
+            transform: rotate(360deg);
+        }
+      } 
+      
+      div.tableload {
+        display: block;
+        position: relative;
+        height: 12px;
+        width: 100%;
+        border: 4px solid rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      
+      div.tableload::after {
+        content: '';
+        width: 40%;
+        height: 100%;
+        background: #09f;
+        position: absolute;
+        top: 0;
+        left: 0;
+        box-sizing: border-box;
+        animation: animloader 2s linear infinite;
+      }
+      
+      @keyframes animloader {
+        0% {
+          left: 0;
+          transform: translateX(-100%);
+        }
+        100% {
+          left: 100%;
+          transform: translateX(0%);
+        }
+      }
+
+      div#sparqlTree > div.entries {background-color: #AEC6CF;}
+      div#sparqlTree > div.entries > ul > li > div.entries {background-color: #77DD77;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries {background-color:#FFD1DC;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries {background-color:#C3B1E1;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries {background-color:#FFF5BA;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries {background-color: #FFB347;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries {background-color:#B5EAEA;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries {background-color:#FF9AA2;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries {background-color:#F9E79F;}
+      div#sparqlTree > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries > ul > li > div.entries {background-color:#AAF0D1;}
+
+      li {
+        display: grid;
+        grid-template-columns: 10% 15% 5% 1fr;
+        gap: 1rem;
+      }
+
+      li > select,
+      li > div.choices,
+      li > div.filter {
+        padding: 0.5rem;
+        height: 5em;
+        /* box-sizing: border-box; */
+      }
+
+      li > div.entries {
+        grid-column: 1 / -1;
+        padding: 0.5rem;
+        /* box-sizing: border-box; */
+      }
+
+      li.filter {
+        border: solid black;
+        margin-top: 1em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sparql Query Builder</h1>
+    <div id="sparqlTree">
+      <select id="types">
+        <object>Loading types...</object>
+      </select>
+    </div>
+    <button class="execute" value="select">Select query</button>
+    <button class="execute" value="construct">Construct query</button>
+    <button class="execute" value="context">Context query</button>
+    <button class="execute" value="gephi">as Gephi Graph</button>
+    <div id="results">
+
+    </div>
+  </body>
+</html>
+
+<script src="{% static 'vendor/choices/scripts/choices.min.js' %}"></script>
+<script>
+  function applicationUrl(path, params) {
+    return `${path}?${new URLSearchParams(params).toString()}`
+  }
+
+  function parseJsonResponse(response) {
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.status}`)
+    }
+    return response.json()
+  }
+
+  function createNumberFilter(div, domain, predicate){
+    fetch(applicationUrl("/applications/min_max_for_predicate", {pred: predicate.pred, domain}))
+    .then(parseJsonResponse)
+    .then(data => {
+      div.classList.add("number")
+
+      appendNumberInput(div, "min value", "min", data.value.min, data.value.max)
+      appendNumberInput(div, "max value", "max", data.value.min, data.value.max)
+    })
+    .catch(error => {
+      console.log("Error fetching min max:", error)
+    })
+
+  }
+
+  function appendNumberInput(parent, labelText, name, min, max) {
+    const label = document.createElement("label")
+    label.append(document.createTextNode(`${labelText}: `))
+    const input = document.createElement("input")
+    input.type = "number"
+    input.name = name
+    input.min = String(min)
+    input.max = String(max)
+    input.placeholder = String(name === "min" ? min : max)
+    label.appendChild(input)
+    parent.appendChild(label)
+  }
+
+  function appendUriLink(parent, value) {
+    const link = document.createElement("a")
+    const uri = String(value)
+    link.textContent = uri
+    try {
+      const parsed = new URL(uri, window.location.origin)
+      if (["http:", "https:"].includes(parsed.protocol)) {
+        link.href = parsed.href
+      } else {
+        link.removeAttribute("href")
+      }
+    } catch (_) {
+      link.removeAttribute("href")
+    }
+    parent.appendChild(link)
+  }
+
+  function createStringFilter(div, domain, predicate){
+    div.classList.add("string")
+
+    const  divLoad = document.createElement("div")
+    divLoad.classList.add("load")
+    div.appendChild(divLoad)
+
+    fetch(applicationUrl("/applications/literals_for_predicate", {pred: predicate.pred, domain}))
+    .then(parseJsonResponse)
+    .then(data => {
+      const select = document.createElement("select")
+      select.multiple = true
+      div.appendChild(select)
+
+      data.entities.map((item) => {item["value"] = item["obj"]})
+      const multi = new Choices(select, {
+        choices: data.entities,
+        placeholderValue: "choose an options",
+        searchResultLimit: -1,
+        duplicateItemsAllowed: false,
+        removeItemButton: true,
+        searchFields: ["value"]
+      })
+      divLoad.remove()
+    })
+    .catch(error => {
+      console.error('Error fetching options:', error)
+      divLoad.remove()
+      const message = document.createElement("p")
+      message.textContent = "Failed loading options."
+      div.appendChild(message)
+    })
+
+  }
+
+  function createBoolFilter(div){
+    div.classList.add("bool")
+
+    div.innerHTML = `
+    <label>Value: <input type="checkbox"/></label>
+    `
+  }
+
+  function createEntityFilterForPredicate(div, domain, predicate){
+    div.classList.add("variable")
+
+    const  divLoad = document.createElement("div")
+    divLoad.classList.add("load")
+    div.appendChild(divLoad)
+
+    fetch(applicationUrl("/applications/entities_for_predicate", {range: predicate.range, pred: predicate.pred, domain}))
+    .then(parseJsonResponse)
+    .then(data => {
+      const select = document.createElement("select")
+      select.multiple = true
+      div.appendChild(select)
+
+      data.entities.map((item) => {item["value"] = item["obj"]})
+      const multi = new Choices(select, {
+        choices: data.entities,
+        placeholderValue: "choose an options",
+        searchResultLimit: -1,
+        duplicateItemsAllowed: false,
+        removeItemButton: true,
+        searchFields: ["label"]
+      })
+      divLoad.remove()
+    })
+    .catch(error => {
+      console.error('Error fetching options:', error)
+      divLoad.remove()
+      const message = document.createElement("p")
+      message.textContent = "Failed loading options."
+      div.appendChild(message)
+    })
+  }
+
+  function createEntityFilterForBacklink(div, domain, predicate){
+    div.classList.add("variable")
+
+    const  divLoad = document.createElement("div")
+    divLoad.classList.add("load")
+    div.appendChild(divLoad)
+
+    fetch(applicationUrl("/applications/entities_for_backlink", {range: predicate.range, pred: predicate.pred, domain}))
+    .then(parseJsonResponse)
+    .then(data => {
+      const select = document.createElement("select")
+      select.multiple = true
+      div.appendChild(select)
+
+      data.entities.map((item) => {item["value"] = item["obj"]})
+      const multi = new Choices(select, {
+        choices: data.entities,
+        placeholderValue: "choose an options",
+        searchResultLimit: -1,
+        duplicateItemsAllowed: false,
+        removeItemButton: true,
+        searchFields: ["label"]
+      })
+      divLoad.remove()
+    })
+    .catch(error => {
+      console.error('Error fetching options:', error)
+      divLoad.remove()
+      const message = document.createElement("p")
+      message.textContent = "Failed loading options."
+      div.appendChild(message)
+    })
+  }
+
+  function createFilter(div, domain, predicate){
+    if (predicate.range){
+      switch (predicate.range){
+        case "http://www.w3.org/2000/01/rdf-schema#Literal":
+          createStringFilter(div, domain, predicate)
+          break
+        case "http://www.w3.org/2001/XMLSchema#integer":
+          createNumberFilter(div, domain, predicate)
+          break
+        case "http://www.w3.org/2001/XMLSchema#float":
+          createNumberFilter(div, domain, predicate)
+          break
+        case "http://www.w3.org/2001/XMLSchema#boolean":
+          createBoolFilter(div)
+          break
+        default:
+          createEntityFilterForPredicate(div, domain, predicate)
+      }
+
+    } else if(predicate.domain){
+      createEntityFilterForBacklink(div, domain, predicate)
+    } else {
+      console.error("cannot create Filter without range or domain")
+    }
+  }
+
+  function createCombinationSelection(ul, last_li, type){
+    const new_li = document.createElement("li")
+    new_li.classList.add("filter")
+    ul.insertBefore(new_li, last_li)
+    const select = document.createElement("select")
+    new_li.appendChild(select)
+    select.innerHTML = `
+    <option value="null">select an option</option>
+    <option value="OR">OR</option>
+    <option value="predicate">predicate</option>
+    <option value="backlinks">backlinks</option>
+    <option value="remove">❌</option>
+    `
+
+    select.addEventListener('change', (event) => {
+      const selected = select.options[select.selectedIndex]
+      if (selected.value == "OR"){
+        let li = select.closest("li")
+        for (child of Array.from(li.children)){
+          if (child != select){
+            child.remove()
+          }
+        }
+        createSubList(li, type)
+      } else if (selected.value == "predicate"){
+        let li = select.closest("li")
+        for (child of Array.from(li.children)){
+          if (child != select){
+            child.remove()
+          }
+        }
+        loadPredicates(li, type, false)
+      } else if (selected.value == "backlinks"){
+        let li = select.closest("li")
+        for (child of Array.from(li.children)){
+          if (child != select){
+            child.remove()
+          }
+        }
+        loadPredicates(li, type, true)
+      } else if (selected.value == "remove"){
+        let li = event.target.closest("li")
+        li.remove()
+      }
+    })
+  }
+
+  function loadPredicates(li, type, backlink){
+    console.log(type)
+    if (!backlink){
+      var url = applicationUrl("/applications/predicates_for_type", {uri: type})
+    } else {      
+      var url = applicationUrl("/applications/backlinks_for_type", {uri: type})
+    }
+
+    fetch(url)
+      .then(parseJsonResponse)
+      .then(data => {
+        const predicateSelect = document.createElement("select")
+        li.appendChild(predicateSelect)
+        data.predicates.map((item) => {item["value"] = item["pred"]})
+
+        const predicates = {}
+        data.predicates.map((item) => {predicates[item["pred"]] = item})
+
+        const choice = new Choices(predicateSelect, {
+          choices: data.predicates,
+          placeholderValue: "choose a predicate",
+          searchResultLimit: -1,
+          searchFields: ["label"],
+        })
+
+        const a = document.createElement("a")
+        a.textContent = "add Filter"
+        a.href = "#"
+        li.appendChild(a)
+
+        const  div = document.createElement("div")
+        div.classList.add("filter")
+        li.appendChild(div)
+
+        predicateSelect.addEventListener('change', () => {
+          div.innerHTML = ""
+          div.className = "filter"    
+
+          for (const entry of li.querySelectorAll(":scope > div.entries")){
+            entry.remove()
+          }
+
+          a.textContent = "add Filter"
+
+          let option = choice.getValue()
+          const predicate = predicates[option.value]
+
+          if (predicate.range != "http://www.w3.org/2000/01/rdf-schema#Literal" && 
+              predicate.range != "http://www.w3.org/2001/XMLSchema#integer" && 
+              predicate.range != "http://www.w3.org/2001/XMLSchema#float" &&
+              predicate.range != "http://www.w3.org/2001/XMLSchema#boolean"
+            ){
+            if (backlink){
+              createSubList(li, predicate.domain)}
+            else {
+              createSubList(li, predicate.range)
+            }
+          }
+        })
+
+        a.addEventListener("click", (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+
+          if (a.textContent == "add Filter"){
+            let option = choice.getValue()
+            const predicate = predicates[option.value]
+            createFilter(div, type, predicate)
+            a.textContent = "remove Filter"
+          } else {
+            div.innerHTML = ""
+            div.className = "filter"
+            a.textContent = "add Filter"
+          }
+        })
+      })
+      .catch(error => {
+        console.error('Error fetching options:', error)
+        predicateSelect.innerHTML = '<option value="">Failed loading predicates!</option>'
+      })
+  }
+
+  function createSubList(parent, type){
+    const div = document.createElement("div")
+    div.classList.add("entries")
+    parent.appendChild(div)    
+
+    const h2 = document.createElement("h2")
+    h2.textContent = type
+    div.appendChild(h2)
+
+    const ul = document.createElement("ul")
+    div.appendChild(ul)
+
+    const li = document.createElement("li")
+    ul.appendChild(li)
+    const a = document.createElement("a")
+    a.href = "#"
+    a.textContent = "add"
+    li.appendChild(a)
+
+    ul.addEventListener('click', (event) => {
+      if (event.target.tagName.toLowerCase() == "a"){
+        event.preventDefault()
+        event.stopPropagation()
+        createCombinationSelection(ul, li, type)
+      }
+    })
+  }
+
+  function loadTypes(selectElement){
+    fetch('/applications/types')
+      .then(parseJsonResponse)
+      .then(data => {
+        selectElement.innerHTML = ''
+
+        const defaultOption = document.createElement('option')
+        defaultOption.textContent = 'Select a type'
+        defaultOption.value = ''
+        selectElement.appendChild(defaultOption)
+
+        data.types.forEach(item => {
+            const option = document.createElement('option')
+            option.value = item.type
+            option.textContent = `${item.label} (${item.graphLabel})`
+            option["data-type"] = "entity"
+            selectElement.appendChild(option)
+        })
+
+        selectElement.addEventListener('change', () => {
+          const type = selectElement.options[selectElement.selectedIndex].value
+          const sparqlTree = document.querySelector("div#sparqlTree")
+          const old_query = document.querySelector("div#sparqlTree > div.entries")
+          if (old_query){
+            old_query.remove()
+          }
+          const select = createSubList(sparqlTree, type)
+        })
+      })
+      .catch(error => {
+        console.error('Error fetching options:', error)
+        selectElement.innerHTML = '<option value="">Failed to load types</option>'
+      })
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    const selectElement = document.getElementById('types')
+    loadTypes(selectElement)
+  })
+
+  function getFilterLiteralValues(li, filterEntry) {
+    checkbox = li.querySelector(':scope > div.bool > label > input[type="checkbox"]')
+    if (checkbox){
+        filterEntry.objectType = "bool"
+        filterEntry.value = checkbox.checked
+    }
+
+    text = li.querySelector(':scope > div.string')
+    if (text){
+        const stringSelect = li.querySelector(":scope > div.string > div.choices select")
+        if (stringSelect) {
+          filterEntry.objectType = "string"
+          const stringFilterOptions = stringSelect.selectedOptions
+          if (stringFilterOptions.length > 0) {
+            filterEntry.value = []
+            for (filterValue of li.querySelector(":scope > div.string > div.choices select").selectedOptions){
+              filterEntry.value.push(filterValue.value)
+            }
+          } 
+        }    
+    }
+
+    for (const filterValue of li.querySelectorAll(':scope > div.number > label > input[type="number"]')){
+      filterEntry.objectType = "number"
+      filterEntry[filterValue.name] = filterValue.valueAsNumber
+    }
+  }
+
+  function getFilterUriValues(li, filterEntry)  {
+    const uriSelect = li.querySelector(":scope > div.variable > div.choices select")
+    if (uriSelect) {
+      filterEntry.objectType = "variable"
+      const uriFilterOptions = uriSelect.selectedOptions
+      if (uriFilterOptions.length > 0) {
+        filterEntry.value = []
+        for (filterValue of li.querySelector(":scope > div.variable > div.choices select").selectedOptions){
+          filterEntry.value.push({type: "uri", value: filterValue.value})
+        }
+      }
+    }          
+    addChildren(li, filterEntry)
+  }
+
+  function addChildren(sparqlTree, sparqlTreeJson){
+    sparqlTreeJson["children"] = []
+    for (const li of sparqlTree.querySelectorAll(":scope > div.entries > ul > li.filter")){
+      const filterType = li.querySelector(":scope > select").value
+      switch (filterType) {
+        case "predicate":
+        case "backlinks":
+          let filterPred = li.querySelector(":scope > div.choices select")
+          let filterEntry = {type: filterType, predUri: filterPred.value}
+          getFilterLiteralValues(li, filterEntry)
+
+          getFilterUriValues(li, filterEntry)
+
+          sparqlTreeJson.children.push(filterEntry)
+          break
+        case "OR":
+        case "AND":
+          let block = {type: filterType}
+          sparqlTreeJson.children.push(block)
+          addChildren(li, block)
+          break
+        default:
+          console.error(`unkown filter type: ${filterType}`)
+      }
+    }
+  }
+
+  function executeSparql(queryType){
+    sparqlTreeJson = {}
+    const sparqlTree = document.querySelector("div#sparqlTree")
+    const type = sparqlTree.querySelector("select#types").value
+    sparqlTreeJson["type"] = type
+    sparqlTreeJson["queryType"] = queryType
+    addChildren(sparqlTree, sparqlTreeJson)
+
+    resultDiv = document.getElementById("results")
+    const  divLoad = document.createElement("div")
+    divLoad.classList.add("tableload")
+    resultDiv.appendChild(divLoad)
+
+
+    fetch("/applications/sparql_builder", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json" 
+      },
+      body: JSON.stringify(sparqlTreeJson) 
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`)
+        }
+        if (queryType == 'select'){
+          response.json().then(result => {
+            createTable(result)
+          })
+        } else if (queryType == 'construct') {
+          response.text().then(text => {
+            const blob = new Blob([text], { type: "text/plain" })
+            const link = document.createElement("a")
+            link.href = URL.createObjectURL(blob)
+            link.download = "result.ttl"
+            link.click()
+            URL.revokeObjectURL(link.href)
+          })
+        } else if (queryType == "context"){
+          response.json().then(result => {
+            createContextTable(result)
+          })          
+        } else if (queryType == 'gephi') {
+          response.blob().then(blob => {
+            const link = document.createElement("a")
+            link.href = URL.createObjectURL(blob)
+            link.download = "gephi.zip"
+            link.click()
+            URL.revokeObjectURL(link.href)
+          })
+        }
+        divLoad.remove()
+      })
+      .catch(error => {
+        console.error("Error:", error)
+        divLoad.remove()
+      })
+  }
+
+  for (const button of document.querySelectorAll("button.execute")){
+    button.addEventListener("click", event => {
+      resultDiv = document.getElementById("results")
+      resultDiv.innerHTML = ''
+      executeSparql(button.value)
+    })
+  }
+
+  function createTable(resultJson){
+    resultDiv = document.getElementById("results")
+    resultDiv.replaceChildren()
+    const heading = document.createElement("h2")
+    heading.textContent = `Results: ${resultJson.results.bindings.length}`
+    resultDiv.appendChild(heading)
+    table = document.createElement("table")
+    resultDiv.appendChild(table)
+
+    const headerRow = document.createElement("tr")
+    const header = ["row"].concat(resultJson.head.vars)
+    header.forEach(headerText => {
+        const th = document.createElement("th")
+        th.textContent = headerText
+        headerRow.appendChild(th)
+    })
+    table.appendChild(headerRow)
+    curRow = 1
+
+    resultJson.results.bindings.forEach(rowData => {
+      const row = document.createElement("tr")
+
+      const td = document.createElement("td")
+      td.textContent = curRow
+      row.appendChild(td)
+      curRow++
+
+      resultJson.head.vars.forEach(key => {
+        const td = document.createElement("td")
+        row.appendChild(td)
+        if (key in rowData){
+          if (rowData[key].type == "uri"){
+            appendUriLink(td, rowData[key].value)
+          } else if (rowData[key].type == "literal") {
+            td.textContent = rowData[key].value
+          }
+        }
+      })
+
+      table.appendChild(row)
+    })
+  }
+
+  function createContextTable(resultJson){
+    resultDiv = document.getElementById("results")
+    resultDiv.replaceChildren()
+    const table = document.createElement("table")
+    for (const [label, key] of [
+      ["Count all entities", "all_entities"],
+      ["Count entities with used predicates", "entities_with_predicates"],
+      ["Count entities with applied filter", "entities_with_applied_filters"],
+    ]) {
+      const row = document.createElement("tr")
+      const labelCell = document.createElement("td")
+      const valueCell = document.createElement("td")
+      labelCell.textContent = label
+      valueCell.textContent = String(resultJson[key] ?? "")
+      row.append(labelCell, valueCell)
+      table.appendChild(row)
+    }
+    resultDiv.appendChild(table)
+  }
+  
+</script>

@@ -1,0 +1,6 @@
+# Direct Python runtime dependencies. Transitive dependencies are resolved by pip.
+Django==4.2.7
+gunicorn==26.1.0
+networkx==3.4.2
+rdflib==7.0.0
+SPARQLWrapper==2.0.0
