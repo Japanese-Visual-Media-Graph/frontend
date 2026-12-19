@@ -1,0 +1,61 @@
+x-frontend-build: &frontend-build
+  context: .
+  dockerfile: Dockerfile
+
+services:
+  fuseki:
+    image: jvmg-fuseki:6.1.0-preloaded
+    build:
+      context: .
+      dockerfile: docker/fuseki/Dockerfile
+    volumes:
+      - fuseki-data:/fuseki/databases
+    ports:
+      - "3030:3030"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:3030/jvmg/sparql?query=ASK%20%7B%7D' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    image: jvmg-frontend:latest
+    build: *frontend-build
+    depends_on:
+      fuseki:
+        condition: service_healthy
+    environment:
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS in .env}
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django_secret_key
+      DJANGO_SERVE_STATIC: "1"
+      DJANGO_SETTINGS_MODULE: jvmg_frontend.settings_production
+      SPARQL_ENDPOINT: http://fuseki:3030/jvmg/sparql
+      WEB_BASE: ${WEB_BASE:-http://127.0.0.1:8000/}
+      ONTOLOGY_LABEL_CACHE_TTL: ${ONTOLOGY_LABEL_CACHE_TTL:-3600}
+      ONTOLOGY_LABEL_RETRY_INTERVAL: ${ONTOLOGY_LABEL_RETRY_INTERVAL:-60}
+    ports:
+      - "${JVMG_PORT:-8000}:8000"
+    secrets:
+      - django_secret_key
+    restart: unless-stopped
+
+  load-data:
+    image: jvmg-frontend:latest
+    build: *frontend-build
+    profiles: ["tools"]
+    depends_on:
+      fuseki:
+        condition: service_healthy
+    command: ["python", "deployment/load_data.py"]
+    environment:
+      FUSEKI_DATA_ENDPOINT: http://fuseki:3030/jvmg/data
+    restart: "no"
+
+secrets:
+  django_secret_key:
+    file: ${DJANGO_SECRET_KEY_SOURCE:-./secret_key.txt}
+
+volumes:
+  fuseki-data:

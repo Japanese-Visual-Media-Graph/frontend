@@ -1,0 +1,60 @@
+PREFIX fuseki:  <http://jena.apache.org/fuseki#>
+PREFIX rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:    <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX tdb1:    <http://jena.hpl.hp.com/2008/tdb#>
+PREFIX tdb2:    <http://jena.apache.org/2016/tdb#>
+PREFIX ja:      <http://jena.hpl.hp.com/2005/11/Assembler#>
+PREFIX text:    <http://jena.apache.org/text#>
+PREFIX :        <#>
+
+<#jvmg_service> rdf:type fuseki:Service ;
+    fuseki:name   "jvmg" ;       # http://host:port/jvmg
+    fuseki:endpoint [ 
+        # SPARQL query service
+        fuseki:operation fuseki:query ; 
+        fuseki:name "sparql"
+        ] ;
+    fuseki:endpoint [ 
+        # SPARQL update service
+        fuseki:operation fuseki:update ; 
+        fuseki:name "update"
+        ] ;
+    fuseki:endpoint [ 
+        # SPARQL Graph Store Protocol
+        fuseki:operation fuseki:gsp_rw ; 
+        fuseki:name "data"
+        ] ;
+    fuseki:dataset  <#jvmg_text_data> ;
+    .
+
+<#jvmg_data> rdf:type      tdb2:DatasetTDB2 ;
+    tdb2:location "/home/jvmg/fuseki_data/DB/jvmg" ;
+    # Query timeout on this dataset (1,000,000 milliseconds / 1,000 seconds).
+    ja:context [ ja:cxtName "arq:queryTimeout" ;  ja:cxtValue "1000000" ] ;
+    # Make the default graph be the union of all named graphs.
+    tdb2:unionDefaultGraph true ;
+    . 
+<#jvmg_text_data> rdf:type     text:TextDataset ;
+    text:dataset   <#jvmg_data> ;
+    text:index     <#indexLucene> ;
+.
+
+# Text index description
+<#indexLucene> a text:TextIndexLucene ;
+    text:directory <file:/home/jvmg/fuseki_data/DB/jvmg/text> ; 
+    text:entityMap <#entMap> ;
+    text:storeValues true ; 
+    text:analyzer [ a text:StandardAnalyzer ] ;
+    text:multilingualSupport true ; # optional
+.
+# Entity map (see documentation for other options)
+<#entMap> a text:EntityMap ;
+    text:defaultField     "label" ;
+    text:entityField      "uri" ;
+    text:uidField         "uid" ;
+    text:langField        "lang" ;
+    text:graphField       "graph" ;
+    text:map (
+        [ text:field "label" ; 
+          text:predicate rdfs:label ]
+    ) .

@@ -1,0 +1,11 @@
+.git
+.log
+__pycache__
+*.log
+*.pyc
+db.sqlite3
+node_modules
+playwright-report
+secret_key.txt
+test-results
+images

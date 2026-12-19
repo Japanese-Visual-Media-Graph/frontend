@@ -1,0 +1,16 @@
+.git
+.log
+__pycache__
+*.log
+*.pyc
+db.sqlite3
+node_modules
+playwright-report
+secret_key.txt
+test-results
+
+# RDF source data belongs only in the preloaded Fuseki image.
+data
+
+# Never copy previously exported container archives into the frontend image.
+images
